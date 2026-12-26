@@ -1,0 +1,74 @@
+# babydroid
+
+An Android app that is Memo's face: the babyos text UI (a character drawn as a grid of glyph cells, green phosphor with an amber accent), live from a seat running on another machine.
+
+**IN PROGRESS: slice 1, local commits on `main`, not released, not pushed.** Everything numeric or visual below is a **proposal, not approved** unless it says it is the operator's choice.
+
+The babyos UI is the text UI of the Legion's console (the face and the graph view); the page is a different surface. Design of the face: `docs/face-renderer.md` and `docs/console-face.md` in the membrane repository. The drawing is the Rust crate `graphlink-face` (graphlink repository, `graphlink-face/`), the same cells as the console; the characters are data (`characters.json`, the graphlink copy is canonical).
+
+## What exists (slice 1)
+
+- **The face on the screen.** `face/` is a small Rust crate (`babydroid-face`) that wraps `graphlink-face` and the animator below and is loaded by the app as `libbabydroid_face.so` through JNI. `android/` is the app: one activity, one view that draws the frame cell by cell (a glyph of the 16-glyph ramp ` .'`:-~=+*oxX#%@` per cell; the head layer in green, the accent layer in amber).
+- **Live from the seat.** Once a second the app reads Memo's face file from the seat's door:
+
+  ```
+  POST <seat>/mcp   Authorization: Bearer <token>
+  {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"entity_read","arguments":{"spec":"Face:main","props":["mood_file","status_file"]}}}
+  ```
+
+  The answer is a text `Face:main` then `mood_file = <json>` then `status_file = <text>` (one line each). `mood_file` is `{"word","weights","dials","paused","at"}` and `status_file` is `memo: <state>` (docs/console-face.md, section 5f). The app reads entities and writes none; the UI never calls an Android API for the seat's state.
+- **No seat paired: a demo.** Until an address and a token are entered the face cycles through the moods by itself and the status bar says `demo (no seat paired)`.
+- **The pause.** `"paused": true` in `mood_file` shows `paused` in the status bar and draws the face dimmed. The console turns the character's back to us (docs/console-face.md, "the paused seat turns its back"); that rear view is not in the Rust crate yet (`reference/rear.py` only), so this app does not draw it.
+- **A seat that is gone.** A `mood_file` older than 4 beats (20 s: the console's rule, `MOOD_STALE`), a failed call or a refused token show the status line `seat not answering` and keep the last face.
+
+## The grid and the look (proposals)
+
+| | |
+|---|---|
+| cell | 8 by 16 px; columns = screen width / 8, rows = screen height / 16 (the Fossibot, 540 by 1172: 67 columns, 73 rows) |
+| the face | `columns` wide and `columns / 2` rows tall (a square box: a cell is twice as tall as wide), below the status bar (row 0) |
+| status bar, subtitle | row 0: `memo: <state>`; the last row: the line Memo says (slice 2) |
+| colours | the head layer green (`#33ff66`), the accent layer amber (`#ffb000`), 16 steps of brightness each; black background |
+| the font | the system monospace face for now (a bundled one is open decision 3) |
+| the animator | `poses.json` (the console's `POSES`, word to pose) blended over the three heaviest words of `weights`; a blink every few seconds at the blend's blink rate; no head turn, no touch (slices after this) |
+| the poll | once a second (the seat writes the file every 5 s) |
+
+The animator is Rust in this crate and not a c1f pack: that deviates from "behaviour is c1f" (docs/porting-brief.md) and is flagged for the operator (open decision 2).
+
+## Pairing and the token
+
+The app asks once for the seat's address (`192.168.1.193:4097`) and a token and keeps them in its private storage; nothing is in the repository and nothing is logged. Today the seat has one kind of token that opens the door (an admin token), so the phone would hold an admin token: a token that may only read `Face:main` does not exist (open decision 1).
+
+## Build, test, install
+
+Needs the Android SDK and NDK (`~/Library/Android/sdk`), JDK 17, `rustup target add aarch64-linux-android`, and the graphlink repository checked out next to this one (`../graphlink`: until `graphlink-face` is on crates.io at the version this pins, the crate depends on it by path).
+
+```sh
+(cd face && cargo test)                       # goldens at the phone's grids, the animator, the JNI table
+android/scripts/build.sh                      # cargo (arm64) then gradle assembleDebug
+android/scripts/test.sh                       # the link client's unit tests (JVM)
+adb -s <phone> install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+`face/tools/gen_golden.py` regenerates `face/tests/golden/phone.json` from the Python reference renderer (`graphlink-face/reference/`), so the Rust frames are proved cell for cell at the sizes this app uses.
+
+## Slice 3, the voice (not built, not decided)
+
+The phone has a microphone. The speech-to-text can run in two places, and the choice is the operator's:
+
+| | on the phone | on the Lenovo (the voice peer, docs/voice-presence.md) |
+|---|---|---|
+| audio | never leaves the phone (docs/voice-presence.md: audio stays on the machine that captured it) | streams over the LAN to the peer: the operator allowed frames to peers inside the house, audio is the same kind of question |
+| cost | phone CPU and battery; the model's size on the phone; quality depends on the phone's recogniser | the LAN must carry the audio (a cleartext stream unless the link is encrypted); the Lenovo pays the CPU |
+| works when the seat is away | yes | no |
+| what reaches the seat | text rows (`POST /membrane/chat/message`, `via` the app's name) | the same rows, made by the peer |
+
+Unmeasured: latency, battery and accuracy of either. Nothing of this is built.
+
+## Open decisions
+
+1. The token's scope (a read-only token for `Face:main`, or the admin token on the phone for now).
+2. The animator in Rust here, or in the c1f pack that docs/face-renderer.md plans for all surfaces.
+3. A bundled monospace font (which one, its licence) or the system's.
+4. The look: the two colours, the cell size, the face's size on a tall screen (the rest of the screen is the graph view, later).
+5. Where the speech-to-text runs (slice 3).

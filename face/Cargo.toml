@@ -1,0 +1,15 @@
+[package]
+name = "babydroid-face"
+version = "0.0.1"
+edition = "2021"
+description = "babydroid's face: graphlink-face and the mood animator behind a JNI door, so the Android app draws the same cells as the console"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# a path while graphlink-face is not on crates.io at the version this pins: the graphlink repository is checked out next to this one (README.md)
+graphlink-face = { path = "../../graphlink/graphlink-face" }
+serde_json = { version = "1", features = ["float_roundtrip"] }
