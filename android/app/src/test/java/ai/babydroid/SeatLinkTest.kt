@@ -72,4 +72,13 @@ class SeatLinkTest {
         assertEquals(1798243100.0, FaceReading.beat(mood)!!, 0.0)
         assertNull(FaceReading.beat("""{"word":"calm"}""")); assertNull(FaceReading.beat("not json"))
     }
+
+    @Test fun the_pairing_file_is_the_address_then_the_token_and_nothing_else_is_taken() {
+        val p = PairingFile.parse("192.168.1.193:4097\ntok123\n")!!
+        assertEquals("http://192.168.1.193:4097", p.base); assertEquals("tok123", p.token)
+        val q = PairingFile.parse("# the seat\n\n  http://host:4097/  \n  tok456  \n")!!
+        assertEquals("http://host:4097", q.base); assertEquals("tok456", q.token)
+        assertNull("one line is no pairing", PairingFile.parse("192.168.1.193:4097\n")); assertNull(PairingFile.parse("")); assertNull(PairingFile.parse("# only a comment\n"))
+        assertTrue("the token is not in the text of the pairing", !p.toString().contains("tok123"))
+    }
 }

@@ -37,7 +37,19 @@ The animator is Rust in this crate and not a c1f pack: that deviates from "behav
 
 ## Pairing and the token
 
-Long-press the screen to open the pairing (it is also shown when nothing is paired). The app asks once for the seat's address (`host:port`) and a token and keeps them in its private storage; nothing is in the repository and nothing is logged. Today the seat has one kind of token that opens the door (an admin token), so the phone would hold an admin token: a token that may only read `Face:main` does not exist (open decision 1).
+Two ways, both keep the address and the token in the app's private storage (no backup: AndroidManifest.xml); nothing is in the repository and nothing is logged.
+
+1. **The form.** Long-press the screen (it is also shown when nothing is paired), type `host:port` and the token once.
+2. **The file** `files/pairing` in the app's private folder: the address on the first line and the token on the second (blank lines and lines starting with `#` are ignored). The app reads it each time it starts and it wins over the form. A debug build lets the person who owns the seat put it there from their own shell without touching the phone's screen, with the token going through a pipe and never through an argument or the terminal:
+
+   ```sh
+   { echo 192.168.1.193:4097; ssh <seat machine> cat <path of the seat's admin.token>; } \
+     | adb -s <phone> shell "run-as ai.babydroid sh -c 'mkdir -p files; umask 077; cat > files/pairing'"
+   ```
+
+   then `adb -s <phone> shell am force-stop ai.babydroid` and start the app again.
+
+**The scope of the token (open decision 1).** The only token the seat's door has today is the admin token, so a paired phone holds admin rights over the seat, to read `Face:main` and nothing more it does. A token that may only read `Face:main` does not exist. Until it does, pair only a phone the owner trusts, and forget the pairing (`demo` in the form, or delete the file and force-stop) when it is lost.
 
 ## Build, test, install
 
