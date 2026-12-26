@@ -46,7 +46,6 @@ fn a_turn_of_the_phone_gives_the_new_grid_a_centered_head_and_keeps_the_mood_and
     for (cols, rows) in [(146, 33), (67, 73), (146, 33)] {
         s.resize(cols, rows).unwrap(); assert_eq!((s.cols(), s.rows()), (cols, rows)); centered(&s);
         let r = s.render(3.3); assert!(r.paused, "{cols}x{rows}: the pause was kept"); assert_eq!(r.bytes.len(), cols * rows);
-        assert_eq!(s.pose_at(3.3).look, s.pose_at(3.3).look);
     }
     let p0 = s.pose_at(3.3); s.resize(67, 73).unwrap(); let p1 = s.pose_at(3.3);
     assert_eq!((p0.eyes, p0.look, p0.lookv, p0.curve, p0.mopen), (p1.eyes, p1.look, p1.lookv, p1.curve, p1.mopen), "the same moment of the same mood: the same pose on any grid");

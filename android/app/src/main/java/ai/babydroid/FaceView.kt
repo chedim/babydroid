@@ -10,7 +10,7 @@ import android.util.Log
 import android.view.View
 
 /**
- * The babyos text UI on a phone: a grid of cells, 8 by 16 px (a proposal), row 0 the status bar, the face below it, `cols` wide and `cols / 2` rows tall (a square box).
+ * The babyos text UI on a phone: a grid of cells, 8 by 16 px (a proposal), row 0 the status bar, the face centered in the canvas below it, the subtitle row at the bottom (README.md: the layout is the crate's).
  * The head layer is green phosphor and the accent layer amber, 16 steps of brightness each (proposals); a paused seat is drawn dimmed. The app reads entities and draws what they say: nothing here asks Android about the seat.
  */
 class FaceView(ctx: Context) : View(ctx) {
@@ -37,9 +37,11 @@ class FaceView(ctx: Context) : View(ctx) {
 
     fun setMood(text: String?) { face?.setMood(text) }
 
+    /** a new size (the first one, or the phone turned): the same face on a new grid; its mood and clock carry on */
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
-        face?.close(); val cols = w / cellW
-        face = Face(cols, cols / 2).takeIf { it.ok } ?: run { status = "the screen is too small for a face"; null }
+        val cols = w / cellW; val rows = h / cellH; val f = face
+        if (f == null) { face = Face(cols, rows).takeIf { it.ok } ?: run { status = "the screen is too small for a face"; null } }
+        else if (!f.resize(cols, rows)) status = "the screen is too small for a face"
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -49,12 +51,11 @@ class FaceView(ctx: Context) : View(ctx) {
         paint.color = if (paused) scaled(head[10], dimmed) else head[10]
         canvas.drawText(status.take(width / cellW), 0f, baseline, paint)
         if (f != null) {
-            val top = 2 * cellH
             for (j in 0 until f.rows) for (i in 0 until f.cols) {
                 val b = f.bytes[j * f.cols + i].toInt(); val g = b and 0x0f; if (g == 0) continue
                 val c = if (b and 0x10 != 0) accent[g] else head[g]
                 paint.color = if (paused) scaled(c, dimmed) else c
-                canvas.drawText(ramp, g, 1, (i * cellW).toFloat(), top + j * cellH + baseline, paint)
+                canvas.drawText(ramp, g, 1, (i * cellW).toFloat(), j * cellH + baseline, paint)
             }
         }
         val t2 = SystemClock.elapsedRealtime(); renderMs += t1 - t0; drawMs += t2 - t1

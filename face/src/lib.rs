@@ -1,6 +1,8 @@
 //! babydroid-face: the face of the Android app. `graphlink-face` draws the character (the same cells as the console) and `animator` turns Memo's mood file into its pose; `jni` is the door the app calls.
 pub mod animator;
 pub mod jni;
+mod screen;
+pub use screen::Screen;
 pub use animator::{parse_mood, Blend, Mood, Poses};
 
 use graphlink_face::{FaceR, Params, Pose};
@@ -24,5 +26,8 @@ impl Face {
         let f = self.kernel.render(pose, 0.0);
         (0..self.rows).flat_map(|j| (0..self.cols).map(move |i| (j, i))).map(|(j, i)| { let c = f.cell(j, i); c.glyph | if c.accent { 0x10 } else { 0 } }).collect()
     }
-    pub fn render(&self, mood: Option<&Mood>, t_s: f64) -> Rendered { Rendered { bytes: self.render_pose(&self.poses.pose_at(mood, t_s)), paused: mood.map_or(false, |m| m.paused) } }
+    pub fn cols(&self) -> usize { self.cols }
+    pub fn rows(&self) -> usize { self.rows }
+    pub fn pose_at(&self, mood: Option<&Mood>, t_s: f64) -> Pose { self.poses.pose_at(mood, t_s) }
+    pub fn render(&self, mood: Option<&Mood>, t_s: f64) -> Rendered { Rendered { bytes: self.render_pose(&self.pose_at(mood, t_s)), paused: mood.map_or(false, |m| m.paused) } }
 }
