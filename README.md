@@ -25,15 +25,20 @@ The babyos UI is the text UI of the Legion's console (the face and the graph vie
 
 | | |
 |---|---|
-| cell | 8 by 16 px; columns = screen width / 8, rows = screen height / 16 (the Fossibot, 540 by 1172: 67 columns, 73 rows) |
-| the face | `columns` wide and `columns / 2` rows tall (a square box: a cell is twice as tall as wide), below the status bar (row 0) |
-| status bar, subtitle | row 0: `memo: <state>`; the last row: the line Memo says (slice 2) |
+| cell | 8 by 16 px; columns = screen width / 8, rows = screen height / 16 (the Fossibot, 540 by 1172 upright: 67 columns, 73 rows; turned, 1172 by 540: 146 columns, 33 rows) |
+| the layout | the console's: row 0 the status bar, rows 1 to `rows - 4` the canvas, row `rows - 3` the subtitle (the last two rows spare) |
+| the face | a square box (a cell is twice as tall as wide) as large as the canvas allows: `min(canvas rows, columns / 2)` rows and twice as many columns; the visible head (the cells of the neutral pose) is centered in the canvas, across and down, and lies wholly inside it |
+| status bar, subtitle | row 0: `memo: <state>`; the subtitle row: the line Memo says (slice 2) |
 | colours | the head layer green (`#33ff66`), the accent layer amber (`#ffb000`), 16 steps of brightness each; black background |
 | the font | the system monospace face for now (a bundled one is open decision 3) |
 | the animator | `poses.json` (the console's `POSES`, word to pose) blended over the three heaviest words of `weights`; a blink every few seconds at the blend's blink rate; no head turn, no touch (slices after this) |
 | the poll | once a second (the seat writes the file every 5 s) |
 
 The animator is Rust in this crate and not a c1f pack: that deviates from "behaviour is c1f" (docs/porting-brief.md) and is flagged for the operator (open decision 2).
+
+## Turning the phone
+
+The activity is not recreated when the phone turns (`configChanges` in the manifest): the same view gets the new size, the grid is worked out again from it and the face is laid out again in the new canvas (centered, whole). What the face is showing does not reset: the mood the seat last sent and the clock the blinks and glances run on belong to the face's state, which a resize keeps (`Screen::resize`); the next frame is the same moment of the same mood on the new grid. A size too small to draw a head keeps the old grid. The accelerometer roll of the console (the head rolling with the device) is not part of this slice.
 
 ## Pairing and the token
 
