@@ -13,6 +13,19 @@ object Address {
     }
 }
 
+/** The pairing file (README.md): the address on the first line, the token on the second; blank lines and `#` lines are ignored. Its text never shows the token. */
+class PairingFile private constructor(val base: String, internal val token: String) {
+    override fun toString() = "PairingFile($base)"
+    companion object {
+        fun parse(text: String): PairingFile? {
+            val lines = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toList()
+            if (lines.size < 2) return null
+            val base = Address.base(lines[0]) ?: return null
+            return PairingFile(base, lines[1])
+        }
+    }
+}
+
 /** What one read of the seat's face gave: the two files, or why not. `why` never holds the token. */
 sealed class FaceReading {
     data class Seen(val mood: String, val status: String) : FaceReading()
