@@ -2,6 +2,9 @@ package ai.babydroid
 
 import android.app.Activity
 import android.graphics.Color
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.InputType
@@ -29,7 +32,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        setShowWhenLocked(ScreenPolicy.SHOW_WHEN_LOCKED); setTurnScreenOn(ScreenPolicy.TURN_SCREEN_ON)
         window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         pairing = Pairing(this); view = FaceView(this); form = pairingForm()
         view.setOnLongClickListener { form.visibility = View.VISIBLE; true }
@@ -44,7 +47,14 @@ class MainActivity : Activity() {
     override fun onPause() { poll?.cancel(false); super.onPause() }
     override fun onDestroy() { pool.shutdownNow(); super.onDestroy() }
 
+    /** the screen stays on while the phone is plugged in and may time out on the battery */
+    private fun applyKeepOn() {
+        val plugged = (registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+        if (ScreenPolicy.keepScreenOn(plugged)) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
     private fun tick() {
+        runOnUiThread { applyKeepOn() }
         val base = pairing.base; val token = pairing.token
         if (base == null || token == null) { view.setMood(null); view.status = "demo (no seat paired)"; return }
         when (val r = SeatLink(base, token).read()) {
