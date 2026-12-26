@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The seat's door is plain http on the home network today (docs/auth.md in membrane), and its address is the person's own: the app cannot name it here. A TLS front for the door is a later decision (README.md). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
