@@ -40,6 +40,30 @@ The animator is Rust in this crate and not a c1f pack: that deviates from "behav
 
 The activity is not recreated when the phone turns (`configChanges` in the manifest): the same view gets the new size, the grid is worked out again from it and the face is laid out again in the new canvas (centered, whole). What the face is showing does not reset: the mood the seat last sent and the clock the blinks and glances run on belong to the face's state, which a resize keeps (`Screen::resize`); the next frame is the same moment of the same mood on the new grid. A size too small to draw a head keeps the old grid. The accelerometer roll of the console (the head rolling with the device) is not part of this slice.
 
+## Over the lock screen
+
+The activity asks to be shown above the keyguard and to turn the display on when it starts or comes to the front (`setShowWhenLocked`, `setTurnScreenOn`), so a phone that is locked still shows Memo's face. It does **not** unlock anything: the keyguard stays where it is, a swipe still asks for the PIN or the pattern, and the app never asks to dismiss it (no `requestDismissKeyguard`, no `KeyguardManager`, no `FLAG_DISMISS_KEYGUARD`; a test reads the sources for them) and never touches the lock settings. While the phone is plugged in the app keeps the screen on; on the battery it lets the screen time out (a proposal). The flags are read from one place, `ScreenPolicy`.
+
+## Is the phone's face Memo's face? (findings, nothing built: the operator decides)
+
+1. **The character.** The Lenovo's player draws `bit`: its own `~/face/character.json` says `{"name": "bit"}`, and the seat's `Face:main.character` also reads `bit` (read through the same `entity_read` the app uses). The phone draws the **baby**: the crate draws only a character whose constants it has all ported and refuses `bit` (`SQUARENESS is not ported yet`). So the faces differ first of all in who they are. The console's player does not read the seat's `Face:main.character` (it reads its own file, docs/console-face.md), so the seat cannot change the console's character today either. The phone can read `Face:main.character` today the same way (`props: ["character"]`); drawing what it names needs the crate to draw it. The operator's direction is that the character is an entity on the graph (`Character:<name>` holding its constants, `Face:main.character` naming it, the console and the phone reading the one entity); not built.
+2. **Mood and age.** The same source: the Lenovo player reads `mood.json`, which the seat writes from `Face:main.mood_file` every 5 s, and the phone reads `Face:main.mood_file` itself once a second: the same word, blend, dials and pause, at most a beat apart. The age (`Face:main.age_file`, `0.406` when read) is read by the console's player only while the character is `aging`; `bit` is not, and the phone does not read it.
+3. **The animation's phase.** The console's glances and blinks come from the player's random numbers and the phone's from a hash of the clock (`animator.rs`): they are never frame for frame equal, and the console has more (the head's turn toward the graph's activity, Bit's flip, the bored activities, the touch gaze) that the phone does not. "Synchronized" can mean the same character, mood blend, dials, pause, status line and age; it cannot mean the same blink instants unless both draw from one seed. To make the phases equal: the seat publishes a pose or a seed with the beat (a seat change, both players reading it and both animators made deterministic in the same way: the console's random glances replaced), or both derive them from the seat's clock (the phone's clock offset to the seat's must be known, and the 5 s beat is too coarse for a blink). Unmeasured; each costs the console player's rewrite of its random parts.
+
+## What the babyos text UI has besides the face (an order, each a proposal)
+
+| part | the Lenovo's player | the phone | slice |
+|---|---|---|---|
+| status bar | built | `memo: <state>` (slice 1) | done |
+| subtitle (Memo's words, pokes, cue and battery lines) | built | none | 2 |
+| a way to write: tap, a text box, a message | the console has the touch mic button, no text box | none | 2 |
+| the mic button (floating, bottom left) and the voice | built | none | 3 (needs open decision 5) |
+| the character `bit`, and the others | built, 32 characters | the baby only | 4 (the crate ports `SQUARENESS` and the rest) |
+| the paused seat turns its back (the rear view) | built in the reference, in progress | a dimmed face once the seat sends `paused` | 4 |
+| toasts and the boops on touch | built | none | 5 |
+| the graph view | built, the largest part | none; needs the graph's data over the link and its own drawing | 6, a design of its own |
+| head turn, Bit's flip, the bored activities, battery states, cues and their sounds, the roll | built | none | after open decision 2 (where the animator lives) |
+
 ## Pairing and the token
 
 Two ways, both keep the address and the token in the app's private storage (no backup: AndroidManifest.xml); nothing is in the repository and nothing is logged.
