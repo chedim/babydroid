@@ -2,7 +2,7 @@
 
 An Android app that is Memo's face: the babyos text UI (a character drawn as a grid of glyph cells, green phosphor with an amber accent), live from a seat running on another machine.
 
-**IN PROGRESS: slice 1, local commits on `main`, not released, not pushed.** Everything numeric or visual below is a **proposal, not approved** unless it says it is the operator's choice.
+**IN PROGRESS: slice 1, local commits on `main`, not released, not pushed. Built, the tests pass and the app installs on the Fossibot F116 Pro; it has not been seen on the phone yet (the phone was locked behind its screen lock).** Everything numeric or visual below is a **proposal, not approved** unless it says it is the operator's choice.
 
 The babyos UI is the text UI of the Legion's console (the face and the graph view); the page is a different surface. Design of the face: `docs/face-renderer.md` and `docs/console-face.md` in the membrane repository. The drawing is the Rust crate `graphlink-face` (graphlink repository, `graphlink-face/`), the same cells as the console; the characters are data (`characters.json`, the graphlink copy is canonical).
 
@@ -19,7 +19,7 @@ The babyos UI is the text UI of the Legion's console (the face and the graph vie
   The answer is a text `Face:main` then `mood_file = <json>` then `status_file = <text>` (one line each). `mood_file` is `{"word","weights","dials","paused","at"}` and `status_file` is `memo: <state>` (docs/console-face.md, section 5f). The app reads entities and writes none; the UI never calls an Android API for the seat's state.
 - **No seat paired: a demo.** Until an address and a token are entered the face cycles through the moods by itself and the status bar says `demo (no seat paired)`.
 - **The pause.** `"paused": true` in `mood_file` shows `paused` in the status bar and draws the face dimmed. The console turns the character's back to us (docs/console-face.md, "the paused seat turns its back"); that rear view is not in the Rust crate yet (`reference/rear.py` only), so this app does not draw it.
-- **A seat that is gone.** A `mood_file` older than 4 beats (20 s: the console's rule, `MOOD_STALE`), a failed call or a refused token show the status line `seat not answering` and keep the last face.
+- **A seat that is gone.** A `mood_file` whose beat (`at`) has stood still for 20 s (four beats: the console's `MOOD_STALE`, counted on the phone's own clock, never against the time of day), a failed call or a refused token show the status line `seat not answering` and keep the last face.
 
 ## The grid and the look (proposals)
 
@@ -37,7 +37,7 @@ The animator is Rust in this crate and not a c1f pack: that deviates from "behav
 
 ## Pairing and the token
 
-The app asks once for the seat's address (`192.168.1.193:4097`) and a token and keeps them in its private storage; nothing is in the repository and nothing is logged. Today the seat has one kind of token that opens the door (an admin token), so the phone would hold an admin token: a token that may only read `Face:main` does not exist (open decision 1).
+Long-press the screen to open the pairing (it is also shown when nothing is paired). The app asks once for the seat's address (`host:port`) and a token and keeps them in its private storage; nothing is in the repository and nothing is logged. Today the seat has one kind of token that opens the door (an admin token), so the phone would hold an admin token: a token that may only read `Face:main` does not exist (open decision 1).
 
 ## Build, test, install
 
@@ -72,3 +72,4 @@ Unmeasured: latency, battery and accuracy of either. Nothing of this is built.
 3. A bundled monospace font (which one, its licence) or the system's.
 4. The look: the two colours, the cell size, the face's size on a tall screen (the rest of the screen is the graph view, later).
 5. Where the speech-to-text runs (slice 3).
+6. The door is plain http on the home network, so the app permits cleartext to any host (`network_security_config.xml`) and the token crosses the network in clear; a TLS front for the door would close it.
